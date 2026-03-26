@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>당근 소식글 생성기</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap');
+  :root {
+    --orange: #FF6F0F;
+    --orange-light: #FFF0E6;
+    --orange-mid: #FFD4B0;
+    --dark: #1A1A1A;
+    --gray: #6B6B6B;
+    --gray-light: #F5F5F5;
+    --border: #E8E8E8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: #FAFAFA; color: var(--dark); min-height: 100vh; }
+  .header { background: var(--orange); padding: 16px 24px; display: flex; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(255,111,15,0.25); }
+  .header-logo { font-family: 'Noto Serif KR', serif; font-size: 20px; font-weight: 700; color: white; }
+  .header-sub { font-size: 12px; color: rgba(255,255,255,0.75); margin-left: auto; }
+  .main { max-width: 780px; margin: 0 auto; padding: 32px 20px 80px; }
+  .notice { background: var(--orange-light); border: 1px solid var(--orange-mid); border-radius: 12px; padding: 14px 18px; font-size: 12.5px; color: #8B4000; line-height: 1.7; margin-bottom: 20px; }
+  .panel { background: white; border-radius: 16px; padding: 28px; box-shadow: 0 2px 20px rgba(0,0,0,0.06); margin-bottom: 20px; border: 1px solid var(--border); }
+  .panel-title { font-size: 15px; font-weight: 700; color: var(--dark); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .panel-title::before { content: ''; display: inline-block; width: 4px; height: 18px; background: var(--orange); border-radius: 2px; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-label { font-size: 12px; font-weight: 500; color: var(--gray); }
+  .input-field { padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-family: 'Noto Sans KR', sans-serif; color: var(--dark); background: var(--gray-light); transition: all 0.2s; outline: none; }
+  .input-field:focus { border-color: var(--orange); background: white; box-shadow: 0 0 0 3px rgba(255,111,15,0.1); }
+  select.input-field { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B6B6B' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+  .steps-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .step-tag { font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; border: 1px solid; }
+  .step-tag.pain { background: #FFF3E0; color: #E65100; border-color: #FFCC80; }
+  .step-tag.trust { background: #E8F5E9; color: #2E7D32; border-color: #A5D6A7; }
+  .step-tag.cta { background: #E3F2FD; color: #1565C0; border-color: #90CAF9; }
+  .step-tag.story { background: #F3E5F5; color: #6A1B9A; border-color: #CE93D8; }
+  .generate-btn { width: 100%; padding: 16px; background: var(--orange); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; font-family: 'Noto Sans KR', sans-serif; cursor: pointer; transition: all 0.2s; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .generate-btn:hover { background: #E55F00; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,111,15,0.35); }
+  .generate-btn:disabled { background: #CCC; cursor: not-allowed; transform: none; box-shadow: none; }
+  .output-panel { background: white; border-radius: 16px; box-shadow: 0 2px 20px rgba(0,0,0,0.06); border: 1px solid var(--border); overflow: hidden; display: none; }
+  .output-panel.visible { display: block; }
+  .output-header { background: var(--orange-light); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--orange-mid); }
+  .output-title { font-size: 13px; font-weight: 700; color: var(--orange); }
+  .copy-btn { padding: 8px 16px; background: var(--orange); color: white; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: 'Noto Sans KR', sans-serif; cursor: pointer; }
+  .copy-btn:hover { background: #E55F00; }
+  .output-content { padding: 28px; font-size: 14px; line-height: 1.9; color: var(--dark); white-space: pre-wrap; word-break: keep-all; min-height: 200px; }
+  .loading-state { padding: 48px 24px; display: none; flex-direction: column; align-items: center; gap: 16px; }
+  .loading-state.visible { display: flex; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--orange-mid); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--gray); animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+  @media (max-width: 520px) { .input-row { grid-template-columns: 1fr; } .main { padding: 20px 14px 60px; } .panel { padding: 20px; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">🥕 당근 소식글 생성기</div>
+  <div class="header-sub">AI 소구점 분석 → 구조화 → 완성</div>
+</div>
+
+<div class="main">
+
+  <div class="notice">
+    💡 카테고리와 상품명만 입력하면, 우슬즙 소식글과 같은 구조(사회적 증명 → 불안 → 긴급혜택 → 증거 → 스토리 → CTA)로 자동 생성됩니다.
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">상품 정보 입력</div>
+
+    <div class="steps-row">
+      <span class="step-tag pain">① Pain 자극</span>
+      <span class="step-tag trust">② 신뢰 근거</span>
+      <span class="step-tag story">③ 스토리</span>
+      <span class="step-tag cta">④ 긴급 CTA</span>
+    </div>
+
+    <div class="input-row">
+      <div class="input-group">
+        <div class="input-label">카테고리</div>
+        <select class="input-field" id="category">
+          <option value="">선택하세요</option>
+          <option value="health-juice">건강즙 (우슬즙, 여주즙 등)</option>
+          <option value="supplement">건강보조식품 (보스웰리아, 글루타치온 등)</option>
+          <option value="traditional">전통식품 (꿀, 참기름, 약과 등)</option>
+          <option value="snack">떡 / 간식 (쑥떡, 한과 등)</option>
+          <option value="fermented">발효식품 (김치, 된장, 간장 등)</option>
+          <option value="produce">농산물 (제철 과일, 채소)</option>
+          <option value="other">기타 건강식품</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">상품명</div>
+        <input class="input-field" id="product" type="text" placeholder="예: 홍화씨즙, 보스웰리아, 쑥떡">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div class="input-group">
+        <div class="input-label">주요 타겟 고민 (선택)</div>
+        <input class="input-field" id="painInput" type="text" placeholder="예: 무릎 통증, 피부 잡티, 혈당">
+      </div>
+      <div class="input-group">
+        <div class="input-label">판매 혜택 (선택)</div>
+        <input class="input-field" id="offer" type="text" placeholder="예: 30포 구매 시 20포 증정">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div class="input-group">
+        <div class="input-label">혜택 기간 (선택)</div>
+        <input class="input-field" id="period" type="text" placeholder="예: 오늘 포함 2일">
+      </div>
+      <div class="input-group">
+        <div class="input-label">특별 원산지/특징 (선택)</div>
+        <input class="input-field" id="origin" type="text" placeholder="예: 국내산 100%, 20년 장인">
+      </div>
+    </div>
+
+    <button class="generate-btn" id="generateBtn" onclick="generate()">
+      <span>✨</span> 소식글 자동 생성하기
+    </button>
+  </div>
+
+  <div class="loading-state" id="loadingState">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">소구점 분석 중...</div>
+  </div>
+
+  <div class="output-panel" id="outputPanel">
+    <div class="output-header">
+      <div class="output-title">✅ 당근 소식글 완성 — 복사해서 바로 사용하세요</div>
+      <button class="copy-btn" onclick="copyText()">복사하기</button>
+    </div>
+    <div class="output-content" id="outputContent"></div>
+  </div>
+
+</div>
+
+<script>
+var msgs = ["소구점 분석 중...","Pain 포인트 추출 중...","스토리 구조 설계 중...","소식글 작성 중...","마무리 다듬는 중..."];
+var timer = null;
+
+function startLoading() {
+  var i = 0;
+  document.getElementById('loadingText').textContent = msgs[0];
+  timer = setInterval(function() {
+    i = (i + 1) % msgs.length;
+    document.getElementById('loadingText').textContent = msgs[i];
+  }, 1800);
+}
+function stopLoading() { clearInterval(timer); }
+
+async function generate() {
+  var category = document.getElementById('category').value;
+  var product = document.getElementById('product').value.trim();
+  if (!category || !product) { alert('카테고리와 상품명은 필수입니다.'); return; }
+
+  var catLabel = document.querySelector('#category option:checked').textContent;
+  var pain = document.getElementById('painInput').value.trim();
+  var offer = document.getElementById('offer').value.trim();
+  var period = document.getElementById('period').value.trim();
+  var origin = document.getElementById('origin').value.trim();
+
+  var btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  document.getElementById('outputPanel').classList.remove('visible');
+  document.getElementById('loadingState').classList.add('visible');
+  startLoading();
+
+  try {
+    var res = await fetch("/.netlify/functions/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category: catLabel, product, pain, offer, period, origin })
+    });
+
+    var data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    stopLoading();
+    document.getElementById('loadingState').classList.remove('visible');
+    document.getElementById('outputContent').textContent = data.text;
+    document.getElementById('outputPanel').classList.add('visible');
+    document.getElementById('outputPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch(e) {
+    stopLoading();
+    document.getElementById('loadingState').classList.remove('visible');
+    document.getElementById('outputContent').textContent = "오류: " + e.message + "\n\n다시 시도해주세요.";
+    document.getElementById('outputPanel').classList.add('visible');
+  }
+
+  btn.disabled = false;
+}
+
+function copyText() {
+  var t = document.getElementById('outputContent').textContent;
+  navigator.clipboard.writeText(t).then(function() {
+    var b = document.querySelector('.copy-btn');
+    b.textContent = '✅ 복사됨!';
+    setTimeout(function() { b.textContent = '복사하기'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
